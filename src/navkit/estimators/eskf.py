@@ -55,9 +55,10 @@ The previous side of a visual constraint is the filter state saved at the
 inertial against 20 Hz vision those are different poses, and using the inertial
 tick would make the relative constraint compare the current frame with itself.
 
-A gate rejects updates whose normalised residual exceeds ``gate_sigma`` times
-the predicted standard deviation, and the rejection count is reported. Silent
-gating would hide a divergence, so it is counted rather than merely applied.
+After fault detection, a positive ``gate_sigma`` gates the whole update.
+The filter rejects it when the squared Mahalanobis distance of the innovation
+exceeds ``gate_sigma**2`` times the number of measurement components.
+The run reports how many updates were rejected.
 
 Fusing vision without corrupting the filter
 -------------------------------------------
@@ -409,6 +410,8 @@ class EskfConfig:
     #: ``anchor_rot_drift_sigma_deg_s`` until the rename (P5-05); the old names are still accepted.
     anchor_pos_drift_sigma_m_sqrt_s: float = 0.0
     anchor_rot_drift_sigma_deg_sqrt_s: float = 0.0
+    #: Reject an update if its squared Mahalanobis distance exceeds gate_sigma**2 times
+    #: the measurement dimension. Zero disables this gate and leaves FDIR unchanged.
     gate_sigma: float = 5.0
     #: Chi-square fault detection, isolation and recovery (ADR-0005).
     #:
@@ -432,8 +435,9 @@ class EskfConfig:
     initial_accel_bias_sigma: float | None = None
     #: How IMU white noise enters the process covariance. ``"textbook"`` is the default (ADR-0014).
     #: ``"legacy"`` is the original form, kept so the old behaviour can be reproduced:
-    #: ``sigma_a^2 dt^3 / 3`` on position only and ``sigma_g^2 dt^3 / 3`` on attitude. ``"textbook"``
-    #: is the discrete form of continuous white noise on the error-state model:
+    #: ``sigma_a^2 dt^3 / 3`` on position and no white noise on velocity. Its attitude
+    #: term ``sigma_g^2 dt^3 / 3`` has units of rad² s², so it is dimensionally inconsistent.
+    #: ``"textbook"`` discretises continuous white noise on the error-state model. It uses
     #: ``sigma_g^2 dt`` on attitude, and ``sigma_a^2 dt`` on velocity with the position terms
     #: ``dt^3 / 3`` and ``dt^2 / 2`` that go with it.
     process_noise_form: str = "textbook"
@@ -1553,9 +1557,9 @@ class ErrorStateKalmanFilter:
                 anchor_snapshotted = False
             if k > 0:
                 dt = t_k - float(imu.t[k - 1])
-                if dt <= 0.0:
-                    continue
-                self._propagate(x, imu.accel[k - 1], imu.gyro[k - 1], dt)
+                # Equal timestamps still need a pose, covariance and integrity record.
+                if dt > 0.0:
+                    self._propagate(x, imu.accel[k - 1], imu.gyro[k - 1], dt)
 
             if g_ptr is not None and g_fixes is not None:
                 while g_ptr < len(g_fixes) and float(g_fixes.t[g_ptr]) <= t_k:

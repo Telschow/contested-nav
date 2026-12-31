@@ -31,7 +31,7 @@ def _as_sorted(t: np.ndarray) -> np.ndarray:
 class Trajectory:
     """A timestamped sequence of poses."""
 
-    t: np.ndarray  # (N,) seconds, strictly increasing
+    t: np.ndarray  # (N,) seconds, non-decreasing
     poses: np.ndarray  # (N, 4, 4) T_wb
     name: str = "trajectory"
     frame: str = "world"

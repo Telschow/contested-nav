@@ -68,6 +68,12 @@ that the NIS monitor's one-grant-per-episode policy never produces.
 
 ## Consequences
 
+The frozen anchor also needs a motion model before it can serve as a reference for a moving vehicle.
+The check compares the returning fix with `p_vk + c_p` saved at outage start. It allows no travel
+during the gap, so motion alone can separate a valid fix from the anchor. With vision disabled,
+no keyframe initialises `p_vk` or `P_p_vk`. In the default model the reference then stays at the
+origin. The forced-grant results above measure distance from a fixed point.
+
 - **The mitigation is not counted as working anywhere.** The ADR-0007
   permanence case stays `xfail`, and B1 is untouched: this check was never
   capable of moving the covariance calibration, because it does not execute.
