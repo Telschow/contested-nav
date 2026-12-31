@@ -132,7 +132,7 @@ and in [as implemented](#as-implemented-things-a-reader-should-know).
 | `anchor_rot_sigma_deg` | deg | `5.0` | Declared 1-sigma of the anchor attitude error `c_t`; the state-vector note above says what `c_t` means in each visual model. |
 | `anchor_pos_drift_sigma_m_sqrt_s` | m per sqrt(s) | `0.0` | Random-walk strength on the anchor position. It enters Q as sigma^2 dt, so the variance grows by its square each second and the unit is m/sqrt(s). Called `anchor_pos_drift_sigma_m_s` until P5-05; the old name is accepted with a deprecation warning. |
 | `anchor_rot_drift_sigma_deg_sqrt_s` | deg per sqrt(s) | `0.0` | Random-walk strength on the anchor attitude. Same convention as the position term. Old name `anchor_rot_drift_sigma_deg_s`, accepted with a warning. |
-| `gate_sigma` | multiples of predicted sigma | `5.0` | Per-component residual gate. |
+| `gate_sigma` | dimensionless | `5.0` | Reject the update when the squared Mahalanobis distance exceeds `gate_sigma^2` times the measurement dimension. Zero disables this gate. |
 | `fdir_config` | see FdirConfig | `factory` | Chi-square fault detection, isolation and recovery policy. |
 | `gravity` | m/s^2, world frame | `None` | Gravity vector; None uses (0, 0, 9.80665). |
 | `initial_pos_sigma_m` | m | `1.0` | 1-sigma of the initial position error. |

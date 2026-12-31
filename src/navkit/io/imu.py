@@ -47,9 +47,10 @@ class ImuNoiseModel:
     """Continuous-time noise, stated in the units the filter consumes.
 
     ``gyro_noise_density`` / ``accel_noise_density`` are rad/s/sqrt(Hz) and
-    m/s^2/sqrt(Hz), integrated over the step with sqrt(dt). ``*_bias_*`` are
-    random walks in rad/s/sqrt(Hz) and m/s^2/sqrt(Hz), applied as an
-    integrated random walk on the bias state.
+    m/s^2/sqrt(Hz), integrated over the step with sqrt(dt). The bias random
+    walks ``gyro_bias_rw`` and ``accel_bias_rw`` are in rad/s per sqrt(s) and
+    m/s^2 per sqrt(s). Each adds ``rw**2 * dt`` to its bias variance.
+    The initial bias standard deviations are in rad/s and m/s^2.
     """
 
     gyro_noise_density: float = 0.0

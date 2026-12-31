@@ -23,7 +23,7 @@ from navkit.geometry.rigid import rot_exp, rot_log_batch, rot_right_jacobian
 from navkit.io.imu import ImuNoiseModel, apply_imu_noise
 from navkit.sensors.models import GnssConfig, VisionConfig, gnss_fixes, visual_updates
 from navkit.synthetic import SyntheticConfig, synthetic_imu, synthetic_trajectory
-from navkit.types import interpolate_trajectory
+from navkit.types import GRAVITY, GnssFix, ImuSample, interpolate_trajectory
 
 DURATION_S = 20.0
 
@@ -312,6 +312,31 @@ def test_visual_translation_jacobian_is_the_measurement_model() -> None:
     # d(residual)/dp is -R_prev^T; the measurement model Jacobian is its negative.
     assert np.allclose(numeric, -R_prev.T, atol=1e-9)
     assert np.allclose(-numeric, R_prev.T, atol=1e-9)
+
+
+@pytest.mark.parametrize("epochs", [[0, 1, 1, 2, 3], [0, 0, 1, 2, 3, 3, 3]])
+def test_eskf_logs_each_repeated_timestamp_without_advancing_twice(epochs) -> None:
+    """An IMU sample can share a timestamp, including the time of a GNSS fix."""
+    t = np.asarray(epochs) * 0.005
+    accel = np.tile(-GRAVITY, (len(t), 1))
+    accel[:, 0] = np.arange(len(t))
+    gyro = np.zeros_like(accel)
+    fixes = GnssFix(t=np.array([0.005]), positions=np.array([[0.1, 0.0, 0.0]]))
+    cfg = EskfConfig(imu_noise=ImuNoiseModel())
+    result = ErrorStateKalmanFilter(cfg).run(ImuSample(t, accel, gyro), gnss=fixes)
+
+    # The last sample at each timestamp drives the next positive interval.
+    keep = np.r_[np.diff(t) > 0, True]
+    unique = ImuSample(t[keep], accel[keep], gyro[keep])
+    reference = ErrorStateKalmanFilter(cfg).run(unique, gnss=fixes)
+    assert result.stats["gnss_fixes_seen"] == result.stats["gnss_updates_used"] == 1
+    np.testing.assert_array_equal(result.trajectory.t, t)
+    np.testing.assert_array_equal(result.trajectory.poses, reference.trajectory.poses[epochs])
+    np.testing.assert_array_equal(result.position_cov, reference.position_cov[epochs])
+    for name in ("rotation_cov", "sigma_p"):
+        np.testing.assert_array_equal(result.trajectory.metadata[name], reference.trajectory.metadata[name][epochs])
+    statuses = reference.trajectory.metadata["integrity"]
+    assert result.trajectory.metadata["integrity"] == [statuses[k] for k in epochs]
 
 
 def test_eskf_rejects_inconsistent_measurements(imu, truth) -> None:

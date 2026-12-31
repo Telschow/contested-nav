@@ -14,6 +14,10 @@ attitude 1-sigma by orders of magnitude less than the theory over a few seconds.
 `tests/test_known_gaps.py` states the theory, one noise source at a time (gyro noise also reaches
 velocity through gravity, which is physics and not process noise), and shows the old form failing it.
 
+The legacy attitude term is dimensionally inconsistent. Squaring the gyro noise density
+gives rad²/s. Multiplying by `dt^3 / 3` leaves rad² s² where the attitude variance requires rad².
+The textbook form multiplies by `dt`, giving rad².
+
 It was found while running the filter on a recorded EuRoC IMU (ADR-0013). On the synthetic benchmark
 the difference is small, because the synthetic IMU noise is small and the aiding is frequent.
 
